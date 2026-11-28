@@ -29,4 +29,3 @@ jobs:
           git add hasil
           git commit -m "video baru" || echo "tidak ada hasil baru"
           git push
-  
