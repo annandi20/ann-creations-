@@ -1,7 +1,6 @@
-
 name: Kantor Animasi
 
-on:
+on: mi
   schedule:
     - cron: '0 0 * * *'
     - cron: '0 12 * * *'
