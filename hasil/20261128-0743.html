@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sejarah Hukum Hewan Abad Pertengahan</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            width: 540px;
+            height: 960px;
+            background-color: #2c3e50;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="animCanvas" width="1080" height="1920"></canvas>
+
+<script>
+const canvas = document.getElementById('animCanvas');
+const ctx = canvas.getContext('2d');
+
+// Durasi total: 60 detik pada 60 FPS = 3600 frame
+const FPS = 60;
+const TOTAL_FRAMES = 60 * FPS;
+let currentFrame = 0;
+let isPaused = false;
+
+// Naskah dan Timing (dalam detik)
+const script = [
+    { start: 0, end: 7, text: "Tahukah kamu, pada Abad Pertengahan,", scene: 1 },
+    { start: 7, end: 14, text: "hewan pernah diadili dan dihukum mati layaknya manusia?", scene: 1 },
+    { start: 14, end: 21, text: "Pada 1386, seekor babi di Prancis dihukum gantung karena menyerang anak kecil.", scene: 2 },
+    { start: 21, end: 28, text: "Uniknya, babi tersebut dipakaikan pakaian manusia sebelum dieksekusi.", scene: 2 },
+    { start: 28, end: 36, text: "Hukum masa itu percaya hewan memiliki akal untuk membedakan benar dan salah.", scene: 3 },
+    { start: 36, end: 43, text: "Alhasil, babi, anjing, keledai, bahkan serangga pernah diseret ke pengadilan.", scene: 3 },
+    { start: 43, end: 50, text: "Ada pula kisah lucu saat sekumpulan tikus mangkir sidang karena takut pada kucing di jalan.", scene: 4 },
+    { start: 50, end: 54, text: "Bahkan, pengacara khusus pun disewa untuk membela hewan-hewan ini.", scene: 4 },
+    { start: 54, end: 60, text: "Praktik unik ini baru ditinggalkan pada abad ke-18. Sungguh sejarah yang di luar nalar!", scene: 5 }
+];
+
+// --- HELPER FUNCTIONS FOR DRAWING FLAT CARTOON ASSETS ---
+
+function drawBackground(scene) {
+    // Sky/Wall gradient based on scene
+    let topColor = "#34495e", botColor = "#2c3e50";
+    if (scene === 2) { topColor = "#d35400"; botColor = "#e67e22"; } // Sunset / Execution
+    else if (scene === 3) { topColor = "#8e44ad"; botColor = "#9b59b6"; } // Courtroom mystical
+    else if (scene === 4) { topColor = "#27ae60"; botColor = "#2ecc71"; } // Rats / Outdoors
+    else if (scene === 5) { topColor = "#2c3e50"; botColor = "#bdc3c7"; } // Modern transition
+
+    let grad = ctx.createLinearGradient(0, 0, 0, 1920);
+    grad.addColorStop(0, topColor);
+    grad.addColorStop(1, botColor);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    // Floor
+    ctx.fillStyle = "#111111";
+    ctx.fillRect(0, 1500, 1080, 420);
+    
+    // Floor line
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(0, 1500);
+    ctx.lineTo(1080, 1500);
+    ctx.stroke();
+}
+
+function drawPig(x, y, scale, angle = 0, dressed = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+
+    // Body
+    ctx.fillStyle = "#ff9ff3";
+    ctx.strokeStyle = "#2c2c2c";
+    ctx.lineWidth = 8;
+    
+    // Legs
+    ctx.fillRect(-60, 100, 30, 80);
+    ctx.fillRect(30, 100, 30, 80);
+
+    // Torso
+    ctx.beginPath();
+    ctx.ellipse(0, 40, 120, 90, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (dressed) {
+        // Human clothes (Vest / Jacket)
+        ctx.fillStyle = "#e74c3c";
+        ctx.beginPath();
+        ctx.moveTo(-90, 0);
+        ctx.lineTo(90, 0);
+        ctx.lineTo(70, 120);
+        ctx.lineTo(-70, 120);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        
+        // Buttons
+        ctx.fillStyle = "#f1c40f";
+        ctx.beginPath();
+        ctx.arc(0, 30, 8, 0, Math.PI*2);
+        ctx.arc(0, 70, 8, 0, Math.PI*2);
+        ctx.fill();
+    }
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(0, -60, 70, 0, Math.PI * 2);
+    ctx.fillStyle = "#ff9ff3";
+    ctx.fill();
+    ctx.stroke();
+
+    // Ears
+    ctx.beginPath();
+    ctx.moveTo(-50, -110); ctx.lineTo(-80, -150); ctx.lineTo(-20, -120);
+    ctx.moveTo(50, -110); ctx.lineTo(80, -150); ctx.lineTo(20, -120);
+    ctx.fillStyle = "#ff6b81";
+    ctx.fill();
+    ctx.stroke();
+
+    // Snout
+    ctx.fillStyle = "#f368e0";
+    ctx.beginPath();
+    ctx.ellipse(0, -40, 35, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    
+    // Nostrils
+    ctx.fillStyle = "#2c2c2c";
+    ctx.beginPath();
+    ctx.arc(-10, -40, 5, 0, Math.PI*2);
+    ctx.arc(10, -40, 5, 0, Math.PI*2);
+    ctx.fill();
+
+    // Eyes
+    ctx.beginPath();
+    ctx.arc(-25, -80, 8, 0, Math.PI * 2);
+    ctx.arc(25, -80, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "#2c2c2c";
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawGallows(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = "#5c4033";
+    ctx.fillStyle = "#5c4033";
+    ctx.lineWidth = 30;
+
+    // Vertical post
+    ctx.beginPath();
+    ctx.moveTo(-250, 0);
+    ctx.lineTo(-250, -800);
+    // Horizontal beam
+    ctx.moveTo(-270, -800);
+    ctx.lineTo(100, -800);
+    // Support strut
+    ctx.lineWidth = 15;
+    ctx.moveTo(-250, -650);
+    ctx.lineTo(-100, -800);
+    ctx.stroke();
+
+    // Rope
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#d4ac0d";
+    ctx.beginPath();
+    ctx.moveTo(0, -800);
+    ctx.lineTo(0, -550);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function drawJudge(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    
+    // Robe
+    ctx.fillStyle = "#2c3e50";
+    ctx.fillRect(-70, 0, 140, 300);
+    
+    // Head
+    ctx.fillStyle = "#f5cd79";
+    ctx.beginPath();
+    ctx.arc(0, -50, 60, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Wig (Medieval Judge style - big white hair)
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(0, -70, 75, Math.PI, Math.PI * 2);
+    ctx.lineTo(80, -20);
+    ctx.lineTo(-80, -20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#d1d8e0";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Eyes & Stern Mouth
+    ctx.fillStyle = "#2c2c2c";
+    ctx.fillRect(-20, -50, 10, 10);
+    ctx.fillRect(10, -50, 10, 10);
+    ctx.strokeStyle = "#2c2c2c";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, -10, 20, Math.PI, Math.PI * 2, true);
+    ctx.stroke();
+
+    // Gavel in hand
+    ctx.fillStyle = "#8e44ad";
+    ctx.fillRect(60, 100, 80, 25);
+    ctx.fillRect(90, 60, 20, 100);
+
+    ctx.restore();
+}
+
+function drawRat(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = "#7f8c8d";
+    // Body
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 40, 25, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(35, -10, 20, 0, Math.PI*2);
+    ctx.fill();
+
+    // Tail
+    ctx.strokeStyle = "#7f8c8d";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-40, 0);
+    ctx.quadraticCurveTo(-80, 30, -100, -10);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function drawCat(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "#e67e22";
+    
+    // Body
+    ctx.beginPath();
+    ctx.ellipse(0, 50, 50, 80, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(0, -30, 50, 0, Math.PI*2);
+    ctx.fill();
+
+    // Ears
+    ctx.beginPath();
+    ctx.moveTo(-40, -60); ctx.lineTo(-60, -110); ctx.lineTo(-10, -70);
+    ctx.moveTo(40, -60); ctx.lineTo(60, -110); ctx.lineTo(10, -70);
+    ctx.fill();
+
+    // Glowing Eyes
+    ctx.fillStyle = "#f1c40f";
+    ctx.beginPath();
+    ctx.arc(-18, -35, 8, 0, Math.PI*2);
+    ctx.arc(18, -35, 8, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawGavelIcon(x, y, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = "#d35400";
+    ctx.fillRect(-60, -20, 120, 40);
+    ctx.fillStyle = "#7f8c8d";
+    ctx.fillRect(-15, -80, 30, 100);
+    ctx.restore();
+}
+
+function drawSubtitle(text) {
+    ctx.save();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
+    ctx.fillRect(90, 1680, 900, 160);
+    
+    ctx.strokeStyle = "black";
+    ctx.lineWidth = 6;
+    ctx.fillStyle = "white";
+    ctx.font = "bold 42px 'Segoe UI'";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    // Text wrapping helper
+    let words = text.split(' ');
+    let line = '';
+    let lines = [];
+    for(let n = 0; n < words.length; n++) {
+        let testLine = line + words[n] + ' ';
+        let metrics = ctx.measureText(testLine);
+        if (metrics.width > 850 && n > 0) {
+            lines.push(line);
+            line = words[n] + ' ';
+        } else {
+            line = testLine;
+        }
+    }
+    lines.push(line);
+
+    let startY = 1730 - ((lines.length - 1) * 25);
+    lines.forEach((l, i) => {
+        ctx.strokeText(l, 540, startY + (i * 50));
+        ctx.fillText(l, 540, startY + (i * 50));
+    });
+
+    ctx.restore();
+}
+
+// --- MAIN RENDER LOOP ---
+
+function render() {
+    let seconds = currentFrame / FPS;
+    
+    // Find active script line
+    let activeScript = script.find(s => seconds >= s.start && seconds < s.end);
+    let scene = activeScript ? activeScript.scene : 1;
+    let textToShow = activeScript ? activeScript.text : "";
+
+    // Clear and draw background
+    ctx.clearRect(0, 1080, 1080, 1920);
+    drawBackground(scene);
+
+    // --- SCENE 1: Introduction (Scales and Gavel) ---
+    if (scene === 1) {
+        ctx.save();
+        // Big Scales of Justice in background
+        ctx.strokeStyle = "#f1c40f";
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(540, 400); ctx.lineTo(540, 1100); // Stand
+        ctx.moveTo(340, 500); ctx.lineTo(740, 500); // Beam
+        // Left plate
+        ctx.moveTo(340, 500); ctx.lineTo(240, 750);
+        ctx.moveTo(740, 500); ctx.lineTo(840, 700);
+        ctx.stroke();
+
+        ctx.fillStyle = "#f1c40f";
+        ctx.beginPath();
+        ctx.arc(240, 750, 80, 0, Math.PI, false);
+        ctx.arc(840, 700, 80, 0, Math.PI, false);
+        ctx.fill();
+        ctx.restore();
+
+        // Bouncing Gavel
+        let gavelAngle = Math.sin(currentFrame * 0.1) * 0.3;
+        drawGavelIcon(540, 1000, gavelAngle);
+    }
+
+    // --- SCENE 2: The Dressed Pig & Gallows ---
+    else if (scene === 2) {
+        drawGallows(540, 1400);
+
+        // Pig swinging gently
+        let swing = Math.sin(currentFrame * 0.05) * 0.1;
+        let pigY = 1100 + Math.sin(currentFrame * 0.05) * 20;
+        
+        // Is it the dressed pig part?
+        let isDressed = seconds > 21;
+        drawPig(540, pigY, 1.5, swing, isDressed);
+    }
+
+    // --- SCENE 3: Courtroom with Judge and various animals ---
+    else if (scene === 3) {
+        // Judge at center back
+        drawJudge(540, 900);
+
+        // Animals on trial (Pig, Dog, Donkey)
+        drawPig(250, 1350, 1.0, 0, false);
+        
+        // Dog
+        ctx.save();
+        ctx.translate(800, 1350);
+        ctx.fillStyle = "#d35400";
+        ctx.fillRect(-40, -40, 80, 90); // body
+        ctx.beginPath(); ctx.arc(0, -60, 40, 0, Math.PI*2); ctx.fill(); // head
+        // floppy ears
+        ctx.beginPath(); ctx.moveTo(-30, -70); ctx.lineTo(-60, -30); ctx.lineTo(-20, -30); ctx.fill();
+        ctx.restore();
+
+        // Insects flying around judge
+        let flyX = 540 + Math.sin(currentFrame * 0.2) * 200;
+        let flyY = 700 + Math.cos(currentFrame * 0.3) * 50;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(flyX, flyY, 10, 0, Math.PI*2); ctx.fill();
+    }
+
+    // --- SCENE 4: Rats, Cat, and Lawyers ---
+    else if (scene === 4) {
+        if (seconds < 50) {
+            // Rats running away from cat
+            let ratOffset = (currentFrame % 180) * 4;
+            drawRat(200 + ratOffset, 1400, 1.2);
+            drawRat(100 + ratOffset, 1450, 1.0);
+            
+            drawCat(850, 1380);
+        } else {
+            // Lawyer pig with briefcase
+            drawPig(540, 1350, 1.2, 0, true);
+            // Briefcase
+            ctx.fillStyle = "#795548";
+            ctx.fillRect(600, 1350, 80, 60);
+            ctx.strokeStyle = "#000";
+            ctx.lineWidth = 4;
+            ctx.strokeRect(600, 1350, 80, 60);
+        }
+    }
+
+    // --- SCENE 5: Modern Era & Outro ---
+    else if (scene === 5) {
+        // Science icons: atom/flask
+        ctx.save();
+        ctx.translate(540, 900);
+        ctx.strokeStyle = "#00cec9";
+        ctx.lineWidth = 8;
+        // Flask
+        ctx.beginPath();
+        ctx.moveTo(-40, -100); ctx.lineTo(40, -100);
+        ctx.lineTo(40, -40); ctx.lineTo(80, 60);
+        ctx.lineTo(-80, 60); ctx.lineTo(-40, -40);
+        ctx.closePath();
+        ctx.stroke();
+        
+        // Bubbles rising
+        ctx.fillStyle = "#00cec9";
+        ctx.beginPath();
+        let bY = 20 - ((currentFrame * 2) % 120);
+        ctx.arc(0, bY, 10, 0, Math.PI*2);
+        ctx.arc(10, bY - 40, 6, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    // Draw Subtitle box & text
+    if (textToShow) {
+        drawSubtitle(textToShow);
+    }
+
+    // Progress bar at top
+    ctx.fillStyle = "rgba(255,255,255,0.3)";
+    ctx.fillRect(0, 0, 1080, 15);
+    ctx.fillStyle = "#e74c3c";
+    ctx.fillRect(0, 0, (currentFrame / TOTAL_FRAMES) * 1080, 15);
+
+    // Loop control
+    if (currentFrame < TOTAL_FRAMES) {
+        currentFrame++;
+        requestAnimationFrame(render);
+    } else {
+        // Stop / Hold on last frame, or loop by resetting:
+        // currentFrame = 0; requestAnimationFrame(render);
+    }
+}
+
+// Start Animation
+requestAnimationFrame(render);
+
+</script>
+</body>
+</html>
