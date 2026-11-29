@@ -1,9 +1,31 @@
-{"name":"Kantor Animasi",
-"on":{"schedule":[{"cron":"0 0 * * *"},{"cron":"0 12 * * *"}],"workflow_dispatch":{}},
-"permissions":{"contents":"write"},
-"jobs":{"produksi":{"runs-on":"ubuntu-latest","steps":[
-{"uses":"actions/checkout@v4"},
-{"uses":"actions/setup-python@v5","with":{"python-version":"3.12"}},
-{"run":"pip install requests"},
-{"name":"Jalankan kantor","env":{"GEMINI_API_KEY":"${{ secrets.GEMINI_API_KEY }}"},"run":"python kantor.py"},
-{"name":"Simpan hasil","run":"git config user.name kantor-bot && git config user.email bot@users.noreply.github.com && git add hasil && (git commit -m video-baru || echo tidak-ada) && git push"}]}}}
+name: Kantor Animasi
+
+on: mi
+  schedule:
+    - cron: '0 0 * * *'
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  produksi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: Jalankan kantor
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python kantor.py
+      - name: Simpan hasil
+        run: |
+          git config user.name "kantor-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add hasil
+          git commit -m "video baru" || echo "tidak ada hasil baru"
+          git push
